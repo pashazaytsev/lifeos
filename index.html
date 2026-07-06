@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LifeOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --forest:#1F3A2E; --forest-light:#2E4F3E; --sand:#E8DCC8; --paper:#FBF7F0;
+    --clay:#C1673F; --clay-soft:#E9C6B3; --ink:#2B2B26; --ink-soft:#6B6558;
+    --line:#DED4C0; --ok:#4C7A5A; --warn:#B4553A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--paper);position:relative;}
+  .topbar{background:var(--forest);color:var(--sand);padding:22px 20px 26px;border-radius:0 0 22px 22px;}
+  .topbar-row{display:flex;align-items:center;justify-content:space-between;}
+  .brand{font-family:'Fraunces',serif;font-size:20px;letter-spacing:0.02em;font-weight:500;color:var(--sand);}
+  .date-label{font-size:12px;color:#C9BFA8;margin-top:2px;}
+  .sync-dot{font-size:11px;color:#C9BFA8;margin-top:2px;display:flex;align-items:center;gap:5px;}
+  .sync-dot .d{width:7px;height:7px;border-radius:50%;background:var(--ok);}
+  .sync-dot.err .d{background:var(--warn);}
+  .calm-ring{position:relative;width:64px;height:64px;flex-shrink:0;}
+  .calm-ring svg{transform:rotate(-90deg);}
+  .calm-ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:var(--paper);}
+  .calm-caption{font-size:11px;color:#C9BFA8;text-align:right;margin-top:4px;}
+  main{flex:1;padding:18px 18px 90px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;}
+  .card h2{font-family:'Fraunces',serif;font-size:15px;font-weight:600;margin:0 0 12px;color:var(--forest);display:flex;align-items:center;gap:8px;}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;}
+  .row+.row{border-top:1px dashed var(--line);}
+  .row .label{color:var(--ink-soft);font-size:13.5px;}
+  .row .value{font-weight:600;font-size:14.5px;}
+  .value.big{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--forest);}
+  .value.warn{color:var(--warn);} .value.ok{color:var(--ok);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--forest);color:#fff;border:none;border-radius:12px;padding:12px 16px;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;width:100%;}
+  .btn.secondary{background:transparent;color:var(--forest);border:1.5px solid var(--forest);}
+  .btn.clay{background:var(--clay);} .btn.ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+  .btn-row{display:flex;gap:10px;} .btn-row .btn{flex:1;}
+  .choice-btn{flex:1;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink);}
+  .choice-btn.active{background:var(--forest);color:#fff;border-color:var(--forest);}
+  .mode-banner{border-radius:14px;padding:16px 18px;margin-bottom:14px;color:#fff;}
+  .mode-banner.work{background:var(--forest);} .mode-banner.search{background:var(--clay);} .mode-banner.development{background:#5B6B8C;}
+  .mode-banner .tag{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.85;}
+  .mode-banner .action{font-family:'Fraunces',serif;font-size:19px;margin-top:6px;font-weight:500;}
+  input[type=text], input[type=number]{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);font-family:'Inter',sans-serif;font-size:14px;background:var(--paper);color:var(--ink);}
+  input:focus{outline:2px solid var(--clay-soft);}
+  label.field-label{font-size:12px;color:var(--ink-soft);display:block;margin:10px 0 5px;}
+  .habit-row{display:flex;gap:10px;}
+  .habit{flex:1;border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:center;cursor:pointer;background:#fff;}
+  .habit.done{background:var(--ok);border-color:var(--ok);}
+  .habit.done .htext, .habit.done .hicon{color:#fff;}
+  .habit .hicon{font-size:20px;} .habit .htext{font-size:12px;margin-top:4px;color:var(--ink-soft);font-weight:600;}
+  .tabbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;width:100%;}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:8px 2px;cursor:pointer;color:var(--ink-soft);font-family:'Inter',sans-serif;font-size:11px;font-weight:600;}
+  .tab.active{color:var(--forest);} .tab .ticon{font-size:19px;}
+  .history-item{padding:10px 0;border-top:1px dashed var(--line);} .history-item:first-child{border-top:none;}
+  .history-item .hdate{font-size:11px;color:var(--ink-soft);}
+  .history-item .hamount{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:var(--forest);}
+  .history-breakdown{font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.6;}
+  .overlay{position:fixed;inset:0;background:rgba(31,58,46,0.55);display:flex;align-items:flex-end;justify-content:center;z-index:50;}
+  .sheet{background:var(--paper);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;}
+  .sheet h3{font-family:'Fraunces',serif;font-size:18px;margin:0 0 14px;color:var(--forest);}
+  .empty-hint{font-size:13px;color:var(--ink-soft);text-align:center;padding:10px 4px;}
+  .pct-row{display:flex;align-items:center;gap:10px;padding:6px 0;}
+  .pct-row .label{flex:1;font-size:13.5px;color:var(--ink-soft);} .pct-row input{width:70px;text-align:right;}
+  .pct-sum{font-size:12px;text-align:right;margin-top:6px;color:var(--ink-soft);} .pct-sum.bad{color:var(--warn);font-weight:600;}
+  .code-box{font-family:'Fraunces',serif;font-size:18px;letter-spacing:0.04em;background:var(--paper);border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;margin:10px 0;word-break:break-all;}
+  .setup-wrap{max-width:480px;margin:0 auto;padding:26px 20px;min-height:100vh;}
+  .setup-wrap h1{font-family:'Fraunces',serif;color:var(--forest);font-size:22px;margin-bottom:4px;}
+  .setup-wrap p{color:var(--ink-soft);font-size:13.5px;line-height:1.6;}
+  .step-num{display:inline-block;background:var(--forest);color:#fff;width:20px;height:20px;border-radius:50%;font-size:11px;text-align:center;line-height:20px;margin-right:6px;}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty-hint" style="padding-top:40px;">Загрузка…</div></div>
+
+<script>
+const CONFIG_KEY = 'lifeos-config';
+const CACHE_KEY = 'lifeos-cache';
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+const defaultState = {
+  banks: { tax:'Альфа', credit:'Т-Банк', life:'Райффайзен', cushion:'Сбер', development:'Копилка' },
+  percents: { tax:4, credit:40, life:40, cushion:10, development:10 },
+  buckets: { life:0, credit:0, cushion:0, development:0 },
+  debt: { due:0, total:0, cash:0, dueDay:22 },
+  activeProject: 'YouTube',
+  history: [],
+  days: {}
+};
+const defaultDay = { hasWork:null, searchDone:false, mainAction:'', family:false, sport:false };
+
+let cfg = null;      // {url, key, code}
+let state = null;
+let day = null;      // reference into state.days[todayStr()]
+let tab = 'home';
+let incomeStep = null, incomeDraft = null;
+let syncStatus = 'ok'; // 'ok' | 'err' | 'saving'
+let saveTimer = null;
+
+function loadConfig(){
+  try{ const raw = localStorage.getItem(CONFIG_KEY); cfg = raw ? JSON.parse(raw) : null; }
+  catch(e){ cfg = null; }
+}
+function saveConfigLocal(){ localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); }
+function loadCache(){
+  try{ const raw = localStorage.getItem(CACHE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function saveCache(){ localStorage.setItem(CACHE_KEY, JSON.stringify(state)); }
+
+function endpoint(){ return cfg.url.replace(/\/+$/,'') + '/rest/v1/lifeos_state'; }
+function headers(extra){ return Object.assign({ apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type':'application/json' }, extra||{}); }
+
+async function cloudLoad(){
+  const res = await fetch(endpoint() + '?id=eq.' + encodeURIComponent(cfg.code) + '&select=data', { headers: headers() });
+  if(!res.ok) throw new Error('load failed: ' + res.status);
+  const arr = await res.json();
+  return arr && arr[0] ? arr[0].data : null;
+}
+async function cloudSave(){
+  const res = await fetch(endpoint(), {
+    method:'POST',
+    headers: headers({ Prefer:'resolution=merge-duplicates' }),
+    body: JSON.stringify([{ id: cfg.code, data: state, updated_at: new Date().toISOString() }])
+  });
+  if(!res.ok) throw new Error('save failed: ' + res.status);
+}
+
+async function persist(){
+  saveCache();
+  syncStatus = 'saving'; renderTopbarOnly();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{ await cloudSave(); syncStatus = 'ok'; }
+    catch(e){ syncStatus = 'err'; console.error(e); }
+    renderTopbarOnly();
+  }, 500);
+}
+
+function ensureDay(){
+  const t = todayStr();
+  if(!state.days[t]) state.days[t] = structuredClone(defaultDay);
+  day = state.days[t];
+  const keys = Object.keys(state.days).sort();
+  if(keys.length > 60){ delete state.days[keys[0]]; }
+}
+
+function daysToDeadline(){
+  const now = new Date(); const dd = state.debt.dueDay || 22;
+  let target = new Date(now.getFullYear(), now.getMonth(), dd);
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(target < todayMid){ target = new Date(now.getFullYear(), now.getMonth()+1, dd); }
+  return Math.round((target - todayMid) / 86400000);
+}
+function calmScore(){
+  let score = 50; const dleft = daysToDeadline();
+  score += Math.min(20, dleft * 1.1);
+  const coverage = state.debt.due > 0 ? (state.buckets.credit / state.debt.due) : 1;
+  score += Math.min(20, coverage * 20);
+  score += Math.min(10, state.buckets.cushion / 2000);
+  if(day.hasWork === true) score += 5;
+  if(day.family) score += 2.5; if(day.sport) score += 2.5;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+function computeMode(){
+  if(day.hasWork === true) return 'work';
+  if(day.hasWork === false) return day.searchDone ? 'development' : 'search';
+  return null;
+}
+function fmt(n){ return Math.round(n).toLocaleString('ru-RU'); }
+function esc(s){ const d = document.createElement('div'); d.innerText = s ?? ''; return d.innerHTML; }
+function randCode(){
+  const chars='abcdefghijkmnpqrstuvwxyz23456789';
+  let s=''; for(let i=0;i<10;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  return s.slice(0,5)+'-'+s.slice(5);
+}
+
+// ---------- SETUP SCREEN (no config yet) ----------
+function renderSetup(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="setup-wrap">
+      <h1>LifeOS · настройка синхронизации</h1>
+      <p>Один раз настраиваешь это на телефоне, и один раз — на компьютере, тем же кодом. Дальше данные будут одинаковыми на обоих.</p>
+
+      <div class="card">
+        <h2><span class="step-num">1</span>Supabase (бесплатно)</h2>
+        <p>Зарегистрируйся на supabase.com → New project. Затем в SQL Editor выполни один раз:</p>
+        <div class="code-box" style="font-size:12px;font-family:monospace;text-align:left;">create table lifeos_state (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table lifeos_state disable row level security;</div>
+        <p>Дальше зайди в Project Settings → API и скопируй Project URL и anon public key сюда:</p>
+        <label class="field-label">Project URL</label>
+        <input type="text" id="s-url" placeholder="https://xxxx.supabase.co" value="${cfg && cfg.url ? esc(cfg.url):''}">
+        <label class="field-label">Anon public key</label>
+        <input type="text" id="s-key" placeholder="eyJhbGciOi..." value="${cfg && cfg.key ? esc(cfg.key):''}">
+      </div>
+
+      <div class="card">
+        <h2><span class="step-num">2</span>Код синхронизации</h2>
+        <p>Это как пароль между твоими устройствами. Сгенерируй один раз и введи точно такой же на втором устройстве.</p>
+        <label class="field-label">Код</label>
+        <input type="text" id="s-code" placeholder="например: kx7pq-9mvb2" value="${cfg && cfg.code ? esc(cfg.code):''}">
+        <div style="margin-top:8px;"><button class="btn ghost" data-act="gencode">Сгенерировать новый</button></div>
+      </div>
+
+      <button class="btn clay" data-act="finishsetup">Продолжить</button>
+      <div id="setup-error" style="color:var(--warn);font-size:13px;margin-top:10px;"></div>
+    </div>
+  `;
+  document.querySelector('[data-act="gencode"]').addEventListener('click', (e)=>{
+    e.preventDefault(); document.getElementById('s-code').value = randCode();
+  });
+  document.querySelector('[data-act="finishsetup"]').addEventListener('click', async (e)=>{
+    e.preventDefault();
+    const url = document.getElementById('s-url').value.trim();
+    const key = document.getElementById('s-key').value.trim();
+    const code = document.getElementById('s-code').value.trim();
+    const err = document.getElementById('setup-error');
+    if(!url || !key || !code){ err.innerText = 'Заполни все три поля.'; return; }
+    cfg = { url, key, code }; saveConfigLocal();
+    err.innerText = 'Проверяю подключение…';
+    try{
+      const cloudData = await cloudLoad();
+      state = cloudData ? cloudData : structuredClone(defaultState);
+      if(!state.days) state.days = {};
+      ensureDay();
+      if(!cloudData) await cloudSave();
+      saveCache();
+      render();
+    }catch(ex){
+      err.innerText = 'Не получилось подключиться: ' + ex.message + '. Проверь URL и ключ.';
+    }
+  });
+}
+
+// ---------- MAIN APP ----------
+function renderTopbarOnly(){
+  const el = document.getElementById('sync-indicator');
+  if(!el) return;
+  el.className = 'sync-dot' + (syncStatus==='err' ? ' err' : '');
+  el.innerHTML = `<span class="d"></span>${syncStatus==='ok'?'синхронизировано':syncStatus==='saving'?'сохраняю…':'нет связи, сохранено локально'}`;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  const calm = calmScore();
+  const circumference = 2 * Math.PI * 26;
+  const dash = circumference * (calm/100);
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="brand">LifeOS</div>
+          <div class="date-label">${new Date().toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'})}</div>
+          <div class="sync-dot" id="sync-indicator"><span class="d"></span>синхронизировано</div>
+        </div>
+        <div>
+          <div class="calm-ring">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#33513F" stroke-width="6"/>
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#E9C6B3" stroke-width="6" stroke-dasharray="${circumference}" stroke-dashoffset="${circumference - dash}" stroke-linecap="round"/>
+            </svg>
+            <div class="pct">${calm}%</div>
+          </div>
+          <div class="calm-caption">спокойствие</div>
+        </div>
+      </div>
+    </div>
+    <main id="main"></main>
+    <nav class="tabbar">
+      ${tabBtn('home','🏠','Главная')}${tabBtn('money','💰','Деньги')}${tabBtn('credit','💳','Кредитка')}${tabBtn('settings','⚙️','Настройки')}
+    </nav>
+    ${incomeStep ? renderIncomeSheet() : ''}
+  `;
+  renderMain(); attachHandlers();
+}
+function tabBtn(id, icon, label){ return `<button class="tab ${tab===id?'active':''}" data-tab="${id}"><span class="ticon">${icon}</span><span>${label}</span></button>`; }
+function renderMain(){
+  const main = document.getElementById('main');
+  if(tab==='home') main.innerHTML = renderHome();
+  else if(tab==='money') main.innerHTML = renderMoney();
+  else if(tab==='credit') main.innerHTML = renderCredit();
+  else if(tab==='settings') main.innerHTML = renderSettings();
+}
+
+function renderHome(){
+  const mode = computeMode(); let modeBlock = '';
+  if(mode === null){
+    modeBlock = `<div class="card"><h2>Есть сегодня оплачиваемая работа?</h2>
+      <div class="btn-row">
+        <button class="choice-btn" data-act="setwork" data-val="true">Да</button>
+        <button class="choice-btn" data-act="setwork" data-val="false">Нет</button>
+      </div></div>`;
+  } else if(mode==='work'){
+    modeBlock = `<div class="mode-banner work"><div class="tag">Сегодня — работа</div><div class="action">${esc(day.mainAction)||'Укажи главную задачу ниже'}</div></div>
+      <div class="card"><label class="field-label">Главное действие сегодня</label>
+        <input type="text" id="mainAction" placeholder="Например: монтаж интервью" value="${esc(day.mainAction)}">
+        <label class="field-label" style="margin-top:14px;"><a href="#" data-act="resetwork" style="color:var(--ink-soft);">изменить статус дня</a></label></div>`;
+  } else if(mode==='search'){
+    modeBlock = `<div class="mode-banner search"><div class="tag">Сегодня — поиск клиентов</div><div class="action">Найти и написать потенциальным заказчикам</div></div>
+      <div class="card"><div class="row"><span class="label">Поиск клиентов сделан</span><button class="btn" style="width:auto;padding:8px 14px;" data-act="searchdone">Отметить готово</button></div>
+      <label class="field-label" style="margin-top:6px;"><a href="#" data-act="resetwork" style="color:var(--ink-soft);">изменить статус дня</a></label></div>`;
+  } else if(mode==='development'){
+    modeBlock = `<div class="mode-banner development"><div class="tag">Сегодня — развитие проекта</div><div class="action">${esc(state.activeProject)}</div></div>
+      <div class="card"><label class="field-label">Что именно сделать по проекту сегодня</label>
+        <input type="text" id="mainAction" placeholder="Например: смонтировать ролик" value="${esc(day.mainAction)}">
+        <label class="field-label" style="margin-top:14px;"><a href="#" data-act="resetwork" style="color:var(--ink-soft);">изменить статус дня</a></label></div>`;
+  }
+  return `${modeBlock}
+    <div class="card"><h2>💳 Кредитка</h2>
+      <div class="row"><span class="label">До закрытия периода</span><span class="value big ${state.debt.due>0?'warn':''}">${fmt(state.debt.due)} ₽</span></div>
+      <div class="row"><span class="label">До ${state.debt.dueDay} числа</span><span class="value">${daysToDeadline()} дн.</span></div>
+      <div class="row"><span class="label">Общий долг</span><span class="value">${fmt(state.debt.total)} ₽</span></div></div>
+    <div class="card"><h2>💰 Деньги</h2>
+      <div class="row"><span class="label">Жизнь</span><span class="value">${fmt(state.buckets.life)} ₽</span></div>
+      <div class="row"><span class="label">На кредитку отложено</span><span class="value">${fmt(state.buckets.credit)} ₽</span></div>
+      <div class="row"><span class="label">Подушка</span><span class="value">${fmt(state.buckets.cushion)} ₽</span></div>
+      <div class="row"><span class="label">Развитие</span><span class="value">${fmt(state.buckets.development)} ₽</span></div></div>
+    <div class="card"><h2>📦 Активный проект</h2><div class="row"><span class="label">Сейчас в работе</span><span class="value">${esc(state.activeProject)}</span></div></div>
+    <div class="card"><h2>Сегодня</h2><div class="habit-row">
+      <div class="habit ${day.family?'done':''}" data-act="togglehabit" data-key="family"><div class="hicon">❤️</div><div class="htext">Семья</div></div>
+      <div class="habit ${day.sport?'done':''}" data-act="togglehabit" data-key="sport"><div class="hicon">🏃</div><div class="htext">Спорт</div></div>
+    </div></div>`;
+}
+function renderMoney(){
+  const hist = state.history.slice().reverse();
+  return `<div class="card"><h2>Распределить поступление</h2><button class="btn clay" data-act="openincome">+ Доход</button></div>
+    <div class="card"><h2>Копилки</h2>
+      <div class="row"><span class="label">Жизнь · ${esc(state.banks.life)}</span><span class="value">${fmt(state.buckets.life)} ₽</span></div>
+      <div class="row"><span class="label">Кредитка · ${esc(state.banks.credit)}</span><span class="value">${fmt(state.buckets.credit)} ₽</span></div>
+      <div class="row"><span class="label">Подушка · ${esc(state.banks.cushion)}</span><span class="value">${fmt(state.buckets.cushion)} ₽</span></div>
+      <div class="row"><span class="label">Развитие · ${esc(state.banks.development)}</span><span class="value">${fmt(state.buckets.development)} ₽</span></div></div>
+    <div class="card"><h2>Журнал поступлений</h2>
+      ${hist.length===0?'<div class="empty-hint">Поступлений пока нет</div>':hist.map(h=>`
+        <div class="history-item"><div class="hdate">${h.date} · ${esc(h.source)}</div><div class="hamount">+${fmt(h.amount)} ₽</div>
+          <div class="history-breakdown">Налог ${fmt(h.breakdown.tax)} · Жизнь ${fmt(h.breakdown.life)} · Кредитка ${fmt(h.breakdown.credit)} · Подушка ${fmt(h.breakdown.cushion)} · Развитие ${fmt(h.breakdown.development)}</div></div>
+      `).join('')}</div>`;
+}
+function renderCredit(){
+  return `<div class="card"><h2>💳 Кредитная карта</h2>
+      <label class="field-label">До закрытия льготного периода, ₽</label><input type="number" id="cc-due" value="${state.debt.due}">
+      <label class="field-label">Число месяца закрытия</label><input type="number" id="cc-day" value="${state.debt.dueDay}">
+      <label class="field-label">Общий долг по карте, ₽</label><input type="number" id="cc-total" value="${state.debt.total}">
+      <div style="margin-top:14px;"><button class="btn" data-act="savecredit">Сохранить</button></div></div>
+    <div class="card"><h2>Наличный долг</h2><label class="field-label">Сумма, ₽</label><input type="number" id="cc-cash" value="${state.debt.cash}">
+      <div style="margin-top:14px;"><button class="btn secondary" data-act="savecash">Сохранить</button></div></div>
+    <div class="card"><h2>Итого</h2>
+      <div class="row"><span class="label">До ${state.debt.dueDay} числа осталось</span><span class="value big">${daysToDeadline()} дн.</span></div>
+      <div class="row"><span class="label">Отложено на карту</span><span class="value ok">${fmt(state.buckets.credit)} ₽</span></div>
+      <div class="row"><span class="label">Не хватает</span><span class="value ${Math.max(0,state.debt.due-state.buckets.credit)>0?'warn':'ok'}">${fmt(Math.max(0,state.debt.due-state.buckets.credit))} ₽</span></div></div>`;
+}
+function renderSettings(){
+  const p = state.percents; const sumRest = p.credit+p.life+p.cushion+p.development;
+  return `<div class="card"><h2>Синхронизация</h2>
+      <p style="color:var(--ink-soft);font-size:13px;margin:0 0 8px;">Введи этот же код на втором устройстве, чтобы данные совпадали.</p>
+      <div class="code-box">${esc(cfg.code)}</div>
+      <div class="btn-row"><button class="btn secondary" data-act="resync">Обновить с сервера</button><button class="btn ghost" data-act="changeconfig">Изменить подключение</button></div></div>
+    <div class="card"><h2>Активный проект</h2><input type="text" id="s-project" value="${esc(state.activeProject)}">
+      <div style="margin-top:12px;"><button class="btn" data-act="saveproject">Сохранить</button></div></div>
+    <div class="card"><h2>Проценты распределения</h2>
+      <div class="pct-row"><span class="label">Налог (с общей суммы), %</span><input type="number" id="p-tax" value="${p.tax}"></div>
+      <div style="height:1px;background:var(--line);margin:8px 0;"></div>
+      <div class="pct-row"><span class="label">Кредитка, %</span><input type="number" id="p-credit" value="${p.credit}"></div>
+      <div class="pct-row"><span class="label">Жизнь, %</span><input type="number" id="p-life" value="${p.life}"></div>
+      <div class="pct-row"><span class="label">Подушка, %</span><input type="number" id="p-cushion" value="${p.cushion}"></div>
+      <div class="pct-row"><span class="label">Развитие, %</span><input type="number" id="p-development" value="${p.development}"></div>
+      <div class="pct-sum ${sumRest!==100?'bad':''}">Сумма этих четырёх: ${sumRest}% (должна быть 100%)</div>
+      <div style="margin-top:12px;"><button class="btn" data-act="savepercents">Сохранить</button></div></div>
+    <div class="card"><h2>Банки для копилок</h2>
+      <label class="field-label">Налог</label><input type="text" id="b-tax" value="${esc(state.banks.tax)}">
+      <label class="field-label">Кредитка</label><input type="text" id="b-credit" value="${esc(state.banks.credit)}">
+      <label class="field-label">Жизнь</label><input type="text" id="b-life" value="${esc(state.banks.life)}">
+      <label class="field-label">Подушка</label><input type="text" id="b-cushion" value="${esc(state.banks.cushion)}">
+      <label class="field-label">Развитие</label><input type="text" id="b-development" value="${esc(state.banks.development)}">
+      <div style="margin-top:12px;"><button class="btn" data-act="savebanks">Сохранить</button></div></div>
+    <div class="card"><h2>Сброс</h2><button class="btn ghost" data-act="resetall">Стереть все данные</button></div>`;
+}
+function renderIncomeSheet(){
+  if(incomeStep==='amount'){
+    return `<div class="overlay"><div class="sheet"><h3>Сколько получил?</h3>
+      <input type="number" id="income-amount" placeholder="25000" autofocus>
+      <label class="field-label">Источник</label><input type="text" id="income-source" placeholder="Например: оператор">
+      <div class="btn-row" style="margin-top:16px;"><button class="btn ghost" data-act="closeincome">Отмена</button><button class="btn" data-act="incomenext1">Далее</button></div>
+    </div></div>`;
+  }
+  if(incomeStep==='breakdown'){
+    const b = incomeDraft.breakdown;
+    return `<div class="overlay"><div class="sheet"><h3>Распределение</h3>
+      <div class="row"><span class="label">Поступление</span><span class="value big">${fmt(incomeDraft.amount)} ₽</span></div>
+      <div class="row"><span class="label">Налог · ${esc(state.banks.tax)}</span><span class="value">${fmt(b.tax)} ₽</span></div>
+      <div class="row"><span class="label">Жизнь · ${esc(state.banks.life)}</span><span class="value">${fmt(b.life)} ₽</span></div>
+      <div class="row"><span class="label">Кредитка · ${esc(state.banks.credit)}</span><span class="value">${fmt(b.credit)} ₽</span></div>
+      <div class="row"><span class="label">Подушка · ${esc(state.banks.cushion)}</span><span class="value">${fmt(b.cushion)} ₽</span></div>
+      <div class="row"><span class="label">Развитие · ${esc(state.banks.development)}</span><span class="value">${fmt(b.development)} ₽</span></div>
+      <div class="btn-row" style="margin-top:16px;"><button class="btn ghost" data-act="closeincome">Отмена</button><button class="btn clay" data-act="incomeconfirm">Принять</button></div>
+    </div></div>`;
+  }
+  return '';
+}
+
+function attachHandlers(){
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click', ()=>{ tab = el.dataset.tab; render(); }));
+  const mainAction = document.getElementById('mainAction');
+  if(mainAction) mainAction.addEventListener('change', (e)=>{ day.mainAction = e.target.value; persist(); });
+
+  document.querySelectorAll('[data-act]').forEach(el=>{
+    el.addEventListener('click', async (e)=>{
+      e.preventDefault(); const act = el.dataset.act;
+      if(act==='setwork'){ day.hasWork = el.dataset.val==='true'; persist(); render(); }
+      else if(act==='resetwork'){ day.hasWork=null; day.searchDone=false; day.mainAction=''; persist(); render(); }
+      else if(act==='searchdone'){ day.searchDone=true; persist(); render(); }
+      else if(act==='togglehabit'){ const k=el.dataset.key; day[k]=!day[k]; persist(); render(); }
+      else if(act==='openincome'){ incomeStep='amount'; render(); }
+      else if(act==='closeincome'){ incomeStep=null; incomeDraft=null; render(); }
+      else if(act==='incomenext1'){
+        const amt = parseFloat(document.getElementById('income-amount').value)||0;
+        const src = document.getElementById('income-source').value || 'Без названия';
+        if(amt<=0) return;
+        const p = state.percents; const tax = Math.round(amt*(p.tax/100)); const rest = amt-tax;
+        const credit = Math.round(rest*(p.credit/100)); const life = Math.round(rest*(p.life/100));
+        const cushion = Math.round(rest*(p.cushion/100)); const development = rest-credit-life-cushion;
+        incomeDraft = { amount:amt, source:src, breakdown:{tax,credit,life,cushion,development} };
+        incomeStep='breakdown'; render();
+      }
+      else if(act==='incomeconfirm'){
+        const b = incomeDraft.breakdown;
+        state.buckets.life += b.life; state.buckets.credit += b.credit;
+        state.buckets.cushion += b.cushion; state.buckets.development += b.development;
+        state.history.push({ date: new Date().toLocaleDateString('ru-RU'), source: incomeDraft.source, amount: incomeDraft.amount, breakdown: b });
+        persist(); incomeStep=null; incomeDraft=null; render();
+      }
+      else if(act==='savecredit'){
+        state.debt.due = parseFloat(document.getElementById('cc-due').value)||0;
+        state.debt.dueDay = parseInt(document.getElementById('cc-day').value)||22;
+        state.debt.total = parseFloat(document.getElementById('cc-total').value)||0;
+        persist(); render();
+      }
+      else if(act==='savecash'){ state.debt.cash = parseFloat(document.getElementById('cc-cash').value)||0; persist(); render(); }
+      else if(act==='saveproject'){ state.activeProject = document.getElementById('s-project').value || state.activeProject; persist(); render(); }
+      else if(act==='savepercents'){
+        state.percents = {
+          tax: parseFloat(document.getElementById('p-tax').value)||0,
+          credit: parseFloat(document.getElementById('p-credit').value)||0,
+          life: parseFloat(document.getElementById('p-life').value)||0,
+          cushion: parseFloat(document.getElementById('p-cushion').value)||0,
+          development: parseFloat(document.getElementById('p-development').value)||0,
+        };
+        persist(); render();
+      }
+      else if(act==='savebanks'){
+        state.banks = {
+          tax: document.getElementById('b-tax').value, credit: document.getElementById('b-credit').value,
+          life: document.getElementById('b-life').value, cushion: document.getElementById('b-cushion').value,
+          development: document.getElementById('b-development').value,
+        };
+        persist(); render();
+      }
+      else if(act==='resetall'){
+        if(confirm('Точно стереть все данные?')){ state = structuredClone(defaultState); ensureDay(); persist(); render(); }
+      }
+      else if(act==='resync'){
+        try{ const cloudData = await cloudLoad(); if(cloudData){ state = cloudData; if(!state.days) state.days={}; ensureDay(); saveCache(); } syncStatus='ok'; }
+        catch(ex){ syncStatus='err'; }
+        render();
+      }
+      else if(act==='changeconfig'){ cfg = null; localStorage.removeItem(CONFIG_KEY); renderSetup(); }
+    });
+  });
+}
+
+(async function init(){
+  loadConfig();
+  if(!cfg || !cfg.url || !cfg.key || !cfg.code){ renderSetup(); return; }
+  const cached = loadCache();
+  if(cached){ state = cached; if(!state.days) state.days={}; ensureDay(); render(); }
+  try{
+    const cloudData = await cloudLoad();
+    if(cloudData){ state = cloudData; if(!state.days) state.days={}; }
+    else if(!state){ state = structuredClone(defaultState); }
+    ensureDay(); saveCache(); syncStatus='ok'; render();
+    if(!cloudData) await cloudSave();
+  }catch(ex){
+    if(!state){ state = structuredClone(defaultState); ensureDay(); }
+    syncStatus='err'; render();
+  }
+})();
+</script>
+</body>
+</html>
